@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>BTC Predictor — Live Dashboard</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>₿</text></svg>"/>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0f1117;--surface:#141822;--surface2:#1a1e2a;--surface3:#1a1f2c;
+  --border:#1e2530;--border2:#252b38;
+  --text:#e8edf5;--muted:#6b7891;--dim:#3a4155;
+  --green:#00d97e;--green-dark:#00b36a;--red:#ff4757;--orange:#f7931a;
+  --blue:#3d8ef8;
+}
+body{background:var(--bg);color:var(--text);font-family:'Inter',system-ui,sans-serif;min-height:100vh}
+
+/* ── Layout ── */
+.wrap{max-width:700px;margin:0 auto;padding:0 0 40px}
+
+/* ── Topbar ── */
+.topbar{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:14px 20px;background:var(--bg);border-bottom:1px solid var(--border);
+  position:sticky;top:0;z-index:10;backdrop-filter:blur(8px);
+}
+.logo-row{display:flex;align-items:center;gap:10px}
+.btc-icon{
+  width:32px;height:32px;background:var(--orange);border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;font-weight:800;color:#fff;flex-shrink:0;
+}
+.logo-text h1{font-size:14px;font-weight:700;color:var(--text);display:inline}
+.live-badge{
+  font-size:10px;font-weight:600;padding:2px 8px;
+  border:1px solid var(--green);color:var(--green);border-radius:4px;margin-left:8px;
+  animation:pulse-border 2s ease-in-out infinite;
+}
+@keyframes pulse-border{0%,100%{opacity:1}50%{opacity:0.5}}
+.logo-text p{font-size:11px;color:var(--muted);margin-top:2px}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.status-dot{
+  width:7px;height:7px;border-radius:50%;background:var(--green);
+  animation:blink 2s infinite;
+}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0.3}}
+.status-dot.red{background:var(--red);animation:none}
+.refresh-btn{
+  font-size:11px;font-weight:600;padding:6px 14px;
+  border:1px solid var(--border2);background:var(--surface2);
+  color:var(--muted);border-radius:6px;cursor:pointer;transition:all 0.2s;
+}
+.refresh-btn:hover{border-color:var(--orange);color:var(--orange)}
+.refresh-btn:disabled{opacity:0.5;cursor:not-allowed}
+
+/* ── Info bar ── */
+.info-bar{
+  background:var(--surface2);border:1px solid var(--border2);
+  border-radius:8px;margin:12px 16px;padding:9px 14px;
+  display:flex;align-items:center;gap:8px;
+}
+.info-bar span{font-size:11px;color:var(--muted)}
+
+/* ── Cards ── */
+.card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:10px;margin:0 16px 10px;padding:16px;
+}
+.section-label{
+  font-size:10px;font-weight:600;color:var(--muted);
+  letter-spacing:2px;text-transform:uppercase;margin-bottom:12px;
+}
+
+/* ── Market card ── */
+.locked-banner{
+  text-align:center;font-size:12px;color:#9aa3b5;
+  margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--border);
+}
+.price-grid{display:grid;grid-template-columns:1fr 1fr;margin-bottom:12px}
+.price-col{text-align:center;padding:0 12px}
+.price-col:first-child{border-right:1px solid var(--border)}
+.price-col-label{
+  font-size:9px;font-weight:600;color:var(--muted);
+  letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px;
+}
+.price-main{font-size:24px;font-weight:700;color:var(--text);letter-spacing:-0.5px}
+.price-main.orange{color:var(--orange)}
+.price-sub{font-size:10px;color:var(--muted);margin-top:3px}
+.vs-bar{background:var(--surface3);border-radius:6px;padding:9px 14px;text-align:center}
+.vs-label{font-size:9px;font-weight:600;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:3px}
+.vs-val{font-size:15px;font-weight:700;transition:color 0.4s}
+
+/* ── Prediction card ── */
+.prediction-box{
+  background:#0e1a14;border:1px solid #1a3326;
+  border-radius:8px;padding:24px 16px;text-align:center;margin-bottom:12px;
+  transition:background 0.5s,border-color 0.5s;
+}
+.prediction-box.bear{background:#1a0e0e;border-color:#3a1a1a}
+.pred-main{
+  font-size:40px;font-weight:800;color:var(--text);
+  display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:8px;
+}
+.pred-arrow{font-size:36px;line-height:1;transition:color 0.4s}
+.pred-sub{font-size:13px;font-weight:600;color:var(--text);margin-bottom:5px}
+.pred-bull-bear{font-size:12px;margin-bottom:5px;transition:color 0.4s}
+.pred-conf-text{font-size:12px;color:var(--muted)}
+.conf-row{display:flex;align-items:center;justify-content:space-between;margin-bottom:5px;font-size:11px;color:var(--muted)}
+.conf-track{height:5px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:14px}
+.conf-fill{height:100%;border-radius:3px;transition:width 1s ease,background 0.5s}
+.next-check{text-align:center}
+.next-label{font-size:9px;font-weight:600;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+.countdown{font-size:28px;font-weight:800;color:var(--orange);letter-spacing:1px;font-variant-numeric:tabular-nums}
+
+/* ── Signal breakdown ── */
+.signal-list{display:flex;flex-direction:column}
+.signal-item{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:9px 0;border-bottom:1px solid var(--surface3);
+}
+.signal-item:last-child{border-bottom:none}
+.sig-left{display:flex;align-items:center;gap:10px}
+.sig-bar{width:3px;height:30px;border-radius:2px;flex-shrink:0}
+.sig-bar.bull{background:var(--green)}
+.sig-bar.bear{background:var(--red)}
+.sig-bar.neut{background:var(--dim)}
+.sig-name{font-size:12px;color:#c8cfe0}
+.sig-right{display:flex;align-items:center;gap:7px}
+.sig-score{font-size:12px;font-weight:600;min-width:24px;text-align:right}
+.sig-score.bull{color:var(--green)}
+.sig-score.bear{color:var(--red)}
+.sig-score.neut{color:var(--muted)}
+.sig-arrow{font-size:11px}
+.sig-arrow.up{color:var(--green)}
+.sig-arrow.down{color:var(--red)}
+
+/* ── Sentiment ── */
+.sent-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.sent-card{background:var(--surface3);border:1px solid var(--border2);border-radius:8px;padding:12px;text-align:center}
+.sent-card-label{font-size:9px;font-weight:600;color:var(--muted);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+.sent-card-val{font-size:13px;font-weight:700;color:var(--text);line-height:1.4}
+
+/* ── Footer ── */
+.footer{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:0 16px;margin-top:4px;
+}
+.source-pills{display:flex;gap:6px;flex-wrap:wrap}
+.pill{
+  font-size:9px;padding:3px 8px;border-radius:10px;
+  background:var(--surface2);border:1px solid var(--border2);color:var(--muted);
+}
+.pill.live{border-color:rgba(0,217,126,0.3);color:var(--green)}
+.last-updated{font-size:10px;color:var(--dim);font-style:italic}
+
+/* ── Loading / Error ── */
+.loading-overlay{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px;gap:12px}
+.spinner{
+  width:28px;height:28px;
+  border:2px solid var(--border);border-top-color:var(--orange);
+  border-radius:50%;animation:spin 0.8s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+.loading-text{font-size:12px;color:var(--muted);font-weight:500}
+.error-card{text-align:center;padding:28px 16px}
+.error-title{font-size:14px;font-weight:600;color:var(--red);margin-bottom:8px}
+.error-sub{font-size:12px;color:var(--muted);line-height:1.6;margin-bottom:16px}
+
+@media(max-width:480px){
+  .price-main{font-size:18px}
+  .pred-main{font-size:32px}
+  .sent-card-val{font-size:11px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- Topbar -->
+  <div class="topbar">
+    <div class="logo-row">
+      <div class="btc-icon">₿</div>
+      <div class="logo-text">
+        <h1>BTC Predictor</h1>
+        <span class="live-badge">LIVE</span>
+        <p>1-Hour Predictions · Binance BTC/USDT</p>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <div class="status-dot" id="status-dot"></div>
+      <button class="refresh-btn" id="refresh-btn" onclick="loadAll()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <!-- Info bar -->
+  <div class="info-bar">
+    <span style="font-size:13px">ℹ</span>
+    <span>Live data — Binance REST API + Alternative.me Fear & Greed. Not financial advice.</span>
+  </div>
+
+  <!-- Dynamic content -->
+  <div id="main-content">
+    <div class="card">
+      <div class="loading-overlay">
+        <div class="spinner"></div>
+        <div class="loading-text">Connecting to Binance…</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <div class="footer">
+    <div class="source-pills" id="pills"></div>
+    <div class="last-updated" id="last-updated"></div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════════════════
+let ptbPrice = null;
+let ptbTime  = null;
+let cdTimer  = null;
+let cdSecs   = 0;
+let autoTimer = null;
+
+// ═══════════════════════════════════════════════════════════
+//  FORMATTING HELPERS
+// ═══════════════════════════════════════════════════════════
+const fmtPrice = n =>
+  '$' + parseFloat(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+const nowStr = () =>
+  new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+
+// ═══════════════════════════════════════════════════════════
+//  TECHNICAL INDICATOR CALCULATIONS
+// ═══════════════════════════════════════════════════════════
+function calcEMA(arr, period) {
+  const k = 2 / (period + 1);
+  let ema = arr.slice(0, period).reduce((a, b) => a + b, 0) / period;
+  const out = [...Array(period - 1).fill(null), ema];
+  for (let i = period; i < arr.length; i++) {
+    ema = arr[i] * k + ema * (1 - k);
+    out.push(ema);
+  }
+  return out;
+}
+
+function calcRSI(closes, period = 14) {
+  let gains = 0, losses = 0;
+  for (let i = 1; i <= period; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d > 0) gains += d; else losses -= d;
+  }
+  let ag = gains / period, al = losses / period;
+  for (let i = period + 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    ag = (ag * (period - 1) + (d > 0 ? d : 0)) / period;
+    al = (al * (period - 1) + (d < 0 ? -d : 0)) / period;
+  }
+  if (al === 0) return 100;
+  return 100 - 100 / (1 + ag / al);
+}
+
+function calcMACD(closes) {
+  const e12 = calcEMA(closes, 12);
+  const e26 = calcEMA(closes, 26);
+  const line = e12.map((v, i) => (v === null || e26[i] === null ? null : v - e26[i])).filter(Boolean);
+  const sig  = calcEMA(line, 9);
+  const last  = line[line.length - 1];
+  const lsig  = sig[sig.length - 1];
+  return { value: last, signal: lsig, hist: last - lsig };
+}
+
+function calcBollinger(closes, period = 20) {
+  const sl   = closes.slice(-period);
+  const mean = sl.reduce((a, b) => a + b, 0) / period;
+  const std  = Math.sqrt(sl.reduce((a, b) => a + (b - mean) ** 2, 0) / period);
+  const last  = closes[closes.length - 1];
+  const upper = mean + 2 * std;
+  const lower = mean - 2 * std;
+  const pct   = Math.round(((last - lower) / (upper - lower)) * 100);
+  return { pct: Math.max(0, Math.min(100, pct)), upper, lower, mean };
+}
+
+function calcStochRSI(closes, period = 14, k = 3) {
+  const rsiArr = [];
+  for (let i = period; i < closes.length; i++) {
+    const sl = closes.slice(i - period, i + 1);
+    let g = 0, l = 0;
+    for (let j = 1; j < sl.length; j++) { const d = sl[j] - sl[j-1]; if (d > 0) g += d; else l -= d; }
+    const ag = g / period, al = l / period;
+    rsiArr.push(al === 0 ? 100 : 100 - 100 / (1 + ag / al));
+  }
+  const recent = rsiArr.slice(-k);
+  const min = Math.min(...recent), max = Math.max(...recent);
+  const lr   = rsiArr[rsiArr.length - 1];
+  const stoch = max === min ? 50 : ((lr - min) / (max - min)) * 100;
+  return { stoch: Math.round(stoch), lastRsi: Math.round(lr) };
+}
+
+function calcMomentum(closes, period = 10) {
+  const n   = closes.length;
+  const mom  = closes[n - 1] - closes[n - 1 - period];
+  const prev = closes[n - 2] - closes[n - 2 - period];
+  return { mom, accel: mom - prev };
+}
+
+// ═══════════════════════════════════════════════════════════
+//  SIGNAL ENGINE
+// ═══════════════════════════════════════════════════════════
+function computeSignals(closes, fundingRate, fngValue) {
+  const rsi   = calcRSI(closes);
+  const macd  = calcMACD(closes);
+  const boll  = calcBollinger(closes);
+  const stoch = calcStochRSI(closes);
+  const mom   = calcMomentum(closes);
+  const ema9  = calcEMA(closes, 9);
+  const ema21 = calcEMA(closes, 21);
+  const last9  = ema9[ema9.length - 1];
+  const last21 = ema21[ema21.length - 1];
+  const lc     = closes[closes.length - 1];
+
+  const signals = [];
+  let bull = 0, bear = 0;
+
+  const push = (name, dir, score) => {
+    signals.push({ name, dir, score });
+    if (dir === 'bull') bull += score || 0;
+    else if (dir === 'bear') bear += score || 0;
+  };
+
+  // Momentum
+  const mUp   = mom.mom > 0, aUp = mom.accel > 0;
+  const mDir  = mUp && aUp ? 'bull' : !mUp && !aUp ? 'bear' : 'neut';
+  push(`Momentum: ${aUp ? 'Accel' : 'Decel'} ${mUp ? 'UP' : 'DOWN'} ${aUp ? '↑↑' : '↓↓'}`, mDir, 1.5);
+
+  // RSI
+  const rsiR = Math.round(rsi);
+  const rsiD = rsi < 35 ? 'bull' : rsi > 65 ? 'bear' : 'neut';
+  push(`RSI: ${rsi < 35 ? 'Oversold' : rsi > 65 ? 'Overbought' : 'Neutral'} (${rsiR})`, rsiD, rsiD !== 'neut' ? 1.5 : 0);
+
+  // EMA
+  const emaD = lc > last21 ? 'bull' : 'bear';
+  push(`EMA: Price ${lc > last21 ? 'above' : 'below'} EMA21 ${lc > last21 ? '↑' : '↓'}`, emaD, 1.0);
+
+  // MACD
+  const macdD = macd.hist > 0 ? 'bull' : 'bear';
+  push(`MACD: ${macd.hist > 0 ? 'Bullish' : 'Bearish'} (hist ${macd.hist.toFixed(1)})`, macdD, 1.0);
+
+  // Bollinger (neutral, no weight)
+  const bollLabel = boll.pct < 20 ? 'Near lower band' : boll.pct > 80 ? 'Near upper band' : 'Mid-band position';
+  push(`Bollinger: ${bollLabel} (${boll.pct}%)`, 'neut', null);
+
+  // StochRSI
+  const stD = stoch.stoch < 20 ? 'bull' : stoch.stoch > 80 ? 'bear' : 'neut';
+  push(`StochRSI: ${stoch.stoch < 20 ? 'OVERSOLD' : stoch.stoch > 80 ? 'BEARISH' : 'NEUTRAL'} (${stoch.stoch})`, stD, stD !== 'neut' ? 0.5 : 0);
+
+  // Fear & Greed
+  const fngD = fngValue < 25 ? 'bull' : fngValue > 75 ? 'bear' : 'neut';
+  const fngL = fngValue <= 20 ? 'Extreme Fear' : fngValue <= 40 ? 'Fear' : fngValue <= 60 ? 'Neutral' : fngValue <= 80 ? 'Greed' : 'Extreme Greed';
+  push(`Fear & Greed: ${fngL} → ${fngValue < 25 ? 'buy' : fngValue > 75 ? 'caution' : 'neutral'} (${fngValue})`, fngD, fngD !== 'neut' ? 1.0 : 0);
+
+  // Funding (display only)
+  const fNum = parseFloat(fundingRate) * 100;
+  push(`Funding: ${Math.abs(fNum) < 0.01 ? 'Normal' : 'Elevated'} (${fNum.toFixed(4)}%)`, 'neut', null);
+
+  // Position vs PTB
+  if (ptbPrice) {
+    const posD = lc > ptbPrice ? 'bull' : 'bear';
+    const posPct = Math.round(((lc - ptbPrice) / ptbPrice) * 100 + 50);
+    push(`Position: ${lc > ptbPrice ? 'Above' : 'Below'} PTB ${Math.min(99, Math.max(1, posPct))}% (weighted)`, posD, 1.2);
+  }
+
+  const total = bull + bear;
+  const confidence = total > 0 ? Math.round((bull / total) * 100) : 50;
+  const prediction  = bull >= bear ? 'YES' : 'NO';
+
+  return { signals, bullScore: bull.toFixed(1), bearScore: bear.toFixed(1), confidence, prediction };
+}
+
+// ═══════════════════════════════════════════════════════════
+//  COUNTDOWN TIMER
+// ═══════════════════════════════════════════════════════════
+function startCountdown() {
+  if (cdTimer) clearInterval(cdTimer);
+  const next = new Date();
+  next.setHours(next.getHours() + 1, 0, 0, 0);
+  cdSecs = Math.floor((next - Date.now()) / 1000);
+  const el = document.getElementById('cd');
+  cdTimer = setInterval(() => {
+    if (!el) return;
+    if (cdSecs > 0) cdSecs--;
+    const m = Math.floor(cdSecs / 60), s = cdSecs % 60;
+    el.textContent = m + 'm \u00a0' + s.toString().padStart(2, '0') + 's';
+  }, 1000);
+}
+
+// ═══════════════════════════════════════════════════════════
+//  RENDER
+// ═══════════════════════════════════════════════════════════
+function renderDashboard({ price, candles, fundingRate, fng }) {
+  const closes  = candles.map(c => parseFloat(c[4]));
+  const current = parseFloat(price);
+
+  // Set price-to-beat once per session (top of hour)
+  if (!ptbPrice) { ptbPrice = current; ptbTime = nowStr(); }
+
+  const { signals, bullScore, bearScore, confidence, prediction } =
+    computeSignals(closes, fundingRate, fng.value);
+
+  const isLong = prediction === 'YES';
+  const diff   = current - ptbPrice;
+  const diffPct = ((diff / ptbPrice) * 100).toFixed(3);
+  const sign   = diff >= 0 ? '+' : '';
+  const fngLabel = fng.value <= 20 ? 'Extreme Fear' : fng.value <= 40 ? 'Fear'
+    : fng.value <= 60 ? 'Neutral' : fng.value <= 80 ? 'Greed' : 'Extreme Greed';
+
+  const sigHTML = signals.map(s => `
+    <div class="signal-item">
+      <div class="sig-left">
+        <div class="sig-bar ${s.dir}"></div>
+        <span class="sig-name">${s.name}</span>
+      </div>
+      <div class="sig-right">
+        <span class="sig-score ${s.dir}">${s.score !== null ? s.score : '—'}</span>
+        ${s.score !== null && s.dir !== 'neut'
+          ? `<span class="sig-arrow ${s.dir === 'bull' ? 'up' : 'down'}">${s.dir === 'bull' ? '▲' : '▼'}</span>`
+          : ''}
+      </div>
+    </div>`).join('');
+
+  document.getElementById('main-content').innerHTML = `
+    <!-- MARKET -->
+    <div class="card">
+      <div class="section-label">Market</div>
+      <div class="locked-banner">🔒 Prediction locked — checking at next full hour</div>
+      <div class="price-grid">
+        <div class="price-col">
+          <div class="price-col-label">Price to Beat</div>
+          <div class="price-main">${fmtPrice(ptbPrice)}</div>
+          <div class="price-sub">Set ${ptbTime}</div>
+        </div>
+        <div class="price-col">
+          <div class="price-col-label">Current BTC Price</div>
+          <div class="price-main orange">${fmtPrice(current)}</div>
+          <div class="price-sub">Updated ${nowStr()}</div>
+        </div>
+      </div>
+      <div class="vs-bar">
+        <div class="vs-label">Current vs Target</div>
+        <div class="vs-val" style="color:${diff >= 0 ? 'var(--green)' : 'var(--red)'}">
+          ${sign}${fmtPrice(diff)}&nbsp;&nbsp;(${sign}${diffPct}%)
+        </div>
+      </div>
+    </div>
+
+    <!-- PREDICTION -->
+    <div class="card">
+      <div class="section-label">Prediction</div>
+      <div class="prediction-box ${isLong ? '' : 'bear'}">
+        <div class="pred-main">
+          <span class="pred-arrow" style="color:${isLong ? 'var(--green)' : 'var(--red)'}">
+            ${isLong ? '↑' : '↓'}
+          </span>
+          <span>${prediction}</span>
+          <span style="font-size:30px">🔒</span>
+        </div>
+        <div class="pred-sub">${isLong ? 'Will beat' : 'Will NOT beat'} ${fmtPrice(ptbPrice)}</div>
+        <div class="pred-bull-bear" style="color:${isLong ? 'var(--green)' : 'var(--red)'}">
+          Bull ${bullScore} vs Bear ${bearScore}
+        </div>
+        <div class="pred-conf-text">Confidence: ${confidence}%</div>
+      </div>
+      <div class="conf-row">
+        <span>Confidence</span>
+        <span style="color:${isLong ? 'var(--green)' : 'var(--red)'};font-weight:600">${confidence}%</span>
+      </div>
+      <div class="conf-track">
+        <div class="conf-fill" style="
+          width:${confidence}%;
+          background:${isLong
+            ? 'linear-gradient(90deg,var(--green),var(--green-dark))'
+            : 'linear-gradient(90deg,var(--red),#cc2233)'}">
+        </div>
+      </div>
+      <div class="next-check">
+        <div class="next-label">Next Prediction Check</div>
+        <div class="countdown" id="cd">--m --s</div>
+      </div>
+    </div>
+
+    <!-- SIGNALS -->
+    <div class="card">
+      <div class="section-label">Signal Breakdown</div>
+      <div class="signal-list">${sigHTML}</div>
+    </div>
+
+    <!-- SENTIMENT -->
+    <div class="card">
+      <div class="section-label">Sentiment</div>
+      <div class="sent-grid">
+        <div class="sent-card">
+          <div class="sent-card-label">Fear / Greed</div>
+          <div class="sent-card-val">${fng.value} (${fngLabel})</div>
+        </div>
+        <div class="sent-card">
+          <div class="sent-card-label">Sentiment</div>
+          <div class="sent-card-val">${fng.value < 40 ? 'Fearful' : fng.value > 60 ? 'Greedy' : 'Neutral'}</div>
+        </div>
+        <div class="sent-card">
+          <div class="sent-card-label">Funding Rate</div>
+          <div class="sent-card-val">${(parseFloat(fundingRate) * 100).toFixed(4)}%</div>
+        </div>
+      </div>
+    </div>`;
+
+  startCountdown();
+  document.getElementById('last-updated').textContent = 'Last updated: ' + nowStr();
+  document.getElementById('pills').innerHTML = `
+    <span class="pill live">Binance Spot</span>
+    <span class="pill live">Binance Futures</span>
+    <span class="pill live">Alternative.me F&G</span>
+    <span class="pill">RSI · MACD · EMA · Bollinger · StochRSI computed locally</span>`;
+  document.getElementById('status-dot').className = 'status-dot';
+}
+
+// ═══════════════════════════════════════════════════════════
+//  LOAD DATA
+// ═══════════════════════════════════════════════════════════
+async function loadAll() {
+  const btn = document.getElementById('refresh-btn');
+  const dot = document.getElementById('status-dot');
+  if (btn) { btn.disabled = true; btn.textContent = '↻ Loading…'; }
+
+  try {
+    const res = await fetch('/api/market');
+    if (!res.ok) throw new Error(`Server returned ${res.status}`);
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    renderDashboard(data);
+  } catch (err) {
+    console.error('[loadAll]', err);
+    dot.className = 'status-dot red';
+    document.getElementById('main-content').innerHTML = `
+      <div class="card">
+        <div class="error-card">
+          <div class="error-title">⚠ Could not fetch live data</div>
+          <div class="error-sub">
+            ${err.message}<br><br>
+            Make sure the server is running:<br>
+            <code style="color:var(--orange);font-size:11px">node server.js</code>
+          </div>
+          <button class="refresh-btn" onclick="loadAll()">↻ Retry</button>
+        </div>
+      </div>`;
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '↻ Refresh'; }
+  }
+}
+
+// ═══════════════════════════════════════════════════════════
+//  AUTO-REFRESH every 60 seconds
+// ═══════════════════════════════════════════════════════════
+loadAll();
+autoTimer = setInterval(loadAll, 60_000);
+
+// Reset PTB at the top of every hour
+setInterval(() => {
+  const now = new Date();
+  if (now.getMinutes() === 0 && now.getSeconds() < 5) {
+    ptbPrice = null;
+    ptbTime  = null;
+  }
+}, 5_000);
+</script>
+</body>
+</html>

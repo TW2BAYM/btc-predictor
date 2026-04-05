@@ -1,0 +1,8 @@
+{
+  "name": "btc-predictor",
+  "version": "2.0.0",
+  "description": "Live BTC prediction dashboard",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
